@@ -1,9 +1,11 @@
 import BaseLayout from "components/Layouts/BaseLayout";
 import useProduct from "hooks/repositories/useProduct";
 import useCartStore from "hooks/stores/useCartStore";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { formatThousand } from "utils";
+
+const PLACEHOLDER_IMG = "https://placehold.co/600x600?text=No+Image";
 
 export default function ShopDetail() {
   const params = useParams();
@@ -13,6 +15,13 @@ export default function ShopDetail() {
   const { data: productData, loading } = useProduct(slug);
 
   const [quantity, setQuantity] = useState(1);
+  const [activeImage, setActiveImage] = useState(null);
+
+  useEffect(() => {
+    if (productData?.product_images?.length > 0) {
+      setActiveImage(productData.product_images[0]);
+    }
+  }, [productData]);
 
   const handleDecrease = () => {
     setQuantity((prev) => {
@@ -41,22 +50,35 @@ export default function ShopDetail() {
           {/* image */}
           <div className="flex gap-4 xl:w-1/2">
             <div className="space-y-4">
-              {productData?.product_images?.map((productImage, index) => {
-                return (
+              {productData?.product_images?.length > 0 ? (
+                productData.product_images.map((productImage, index) => (
                   <img
                     key={index}
-                    className="w-[100px] h-[100px] object-cover object-center rounded-xl"
+                    onClick={() => setActiveImage(productImage)}
+                    className={`w-[100px] h-[100px] object-cover object-center rounded-xl cursor-pointer border-2 transition-all ${
+                      activeImage === productImage
+                        ? "border-black opacity-100"
+                        : "border-transparent opacity-60 hover:opacity-90"
+                    }`}
                     src={productImage}
-                    alt=""
+                    alt={`Thumbnail ${index + 1}`}
+                    onError={(e) => { e.target.src = PLACEHOLDER_IMG; }}
                   />
-                );
-              })}
+                ))
+              ) : (
+                <img
+                  className="w-[100px] h-[100px] object-cover object-center rounded-xl"
+                  src={PLACEHOLDER_IMG}
+                  alt="No image"
+                />
+              )}
             </div>
-            <div>
+            <div className="flex-1">
               <img
-                className="rounded-xl xl:h-[530px] object-cover object-center"
-                src={productData?.product_images?.[0]}
-                alt=""
+                className="rounded-xl xl:h-[530px] w-full object-cover object-center"
+                src={activeImage || PLACEHOLDER_IMG}
+                alt={productData?.title || "Product image"}
+                onError={(e) => { e.target.src = PLACEHOLDER_IMG; }}
               />
             </div>
           </div>

@@ -19,8 +19,31 @@ use App\Models\Order;
 
 class MidtransService
 {
-    public function createTransaction(Order $order)
+    /**
+     * Validate payment method is supported for Midtrans
+     *
+     * @param string $paymentMethod
+     * @return bool
+     */
+    public function validatePaymentMethod($paymentMethod)
     {
+        return $paymentMethod === 'online';
+    }
+
+    /**
+     * Create Midtrans transaction for online payment
+     *
+     * @param Order $order
+     * @param string $paymentMethod
+     * @return string payment_url
+     */
+    public function createTransaction(Order $order, $paymentMethod = 'online')
+    {
+        // Only create transaction for online payment
+        if (!$this->validatePaymentMethod($paymentMethod)) {
+            throw new \Exception('Payment method must be "online" to use Midtrans');
+        }
+
         $params = [
             'transaction_details' => [
                 'order_id' => $order->order_code,

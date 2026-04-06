@@ -14,8 +14,10 @@ class CartController extends Controller
     public function index()
     {
         try {
-
-            $carts = Cart::with('product')->where('user_id', auth()->user()->id)->get();
+            // Include product with media relationship
+            $carts = Cart::with(['product', 'product.media'])
+                ->where('user_id', auth()->user()->id)
+                ->get();
 
             foreach ($carts as $cart) {
                 $productPrice = $cart->product->sale_price ?? $cart->product->price;
@@ -77,14 +79,16 @@ class CartController extends Controller
             }
 
             $cart = Cart::find($id);
+
+            // Verify cart belongs to authenticated user
+            if (!$cart || $cart->user_id !== auth()->user()->id) {
+                return $this->sendError('Cart not found', [], 404);
+            }
+
             $product = Product::find($cart->product_id);
 
             if ($product->stock < $request->quantity) {
                 return $this->sendError('Please reduce the quantity', [], 409);
-            }
-
-            if (!$cart) {
-                return $this->sendError('Cart not found', [], 404);
             }
 
             $cart->fill($request->only('quantity'));
@@ -100,7 +104,9 @@ class CartController extends Controller
     {
         try {
             $cart = Cart::find($id);
-            if (!$cart) {
+
+            // Verify cart belongs to authenticated user
+            if (!$cart || $cart->user_id !== auth()->user()->id) {
                 return $this->sendError('Cart not found', [], 404);
             }
 

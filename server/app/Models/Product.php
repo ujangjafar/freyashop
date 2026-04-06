@@ -16,6 +16,11 @@ class Product extends Model
         return $this->belongsToMany(Category::class, 'product_has_categories');
     }
 
+    public function media()
+    {
+        return $this->hasMany(ProductImage::class); // relasi ke tabel product_images
+    }
+
     protected $casts = [
         'product_images' => 'array'
     ];

@@ -9,6 +9,7 @@ export default function FormInput({
     rows = 3,
     disabled = false,
     size = "normal",
+    required = false,
 }) {
     return (
         <div>
@@ -22,6 +23,7 @@ export default function FormInput({
                         onBlur={onBlur}
                         rows={rows}
                         disabled={disabled}
+                        required={required}
                         onChange={onChange}
                         className={[
                             "textarea textarea-bordered text-base w-full",
@@ -29,15 +31,16 @@ export default function FormInput({
                             size === "large" ? "textarea-lg" : "",
                         ].join(" ")}
                     >
-                        {value}
+                        {value ?? ""}
                     </textarea>
                 ) : type === "number" ? (
                     <input
                         type="number"
                         min={0}
                         placeholder={placeholder}
-                        value={value}
+                        value={value ?? ""}
                         disabled={disabled}
+                        required={required}
                         onBlur={onBlur}
                         onChange={onChange}
                         className={[
@@ -50,8 +53,9 @@ export default function FormInput({
                     <input
                         type={type}
                         placeholder={placeholder}
-                        value={value}
+                        value={value ?? ""}
                         disabled={disabled}
+                        required={required}
                         onBlur={onBlur}
                         onChange={onChange}
                         className={[

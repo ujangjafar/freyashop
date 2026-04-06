@@ -1,11 +1,27 @@
 import { useEffect } from "react";
-import Checkbox from "@/Components/Archived/Checkbox";
-import GuestLayout from "@/Layouts/GuestLayout";
-import InputError from "@/Components/Archived/InputError";
-import InputLabel from "@/Components/Archived/InputLabel";
-import PrimaryButton from "@/Components/Archived/PrimaryButton";
-import TextInput from "@/Components/Archived/TextInput";
 import { Head, Link, useForm } from "@inertiajs/react";
+import { setAuthToken } from "utils/api";
+
+// Guest Layout
+const GuestLayout = ({ children }) => (
+    <div className="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-neutral-950 font-sans">
+        <div className="mb-12 text-center">
+            <Link href="/" className="flex flex-col items-center gap-2">
+                <div className="bg-white text-black w-12 h-12 flex items-center justify-center font-black italic rounded-xl text-xl">
+                    D
+                </div>
+                <span className="tracking-[0.8em] text-[10px] uppercase font-bold text-white/40">
+                    Dyola Luxury
+                </span>
+            </Link>
+        </div>
+
+        <div className="w-full sm:max-w-md px-10 py-12 bg-white/[0.02] backdrop-blur-3xl border border-white/5 shadow-2xl rounded-[2.5rem] relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-yellow-600/50 to-transparent"></div>
+            {children}
+        </div>
+    </div>
+);
 
 export default function Login({ status, canResetPassword }) {
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -22,84 +38,101 @@ export default function Login({ status, canResetPassword }) {
 
     const submit = (e) => {
         e.preventDefault();
-
-        post(route("login"));
+        post(route("login"), {
+            onSuccess: (response) => {
+                // If the response includes a token, store it
+                if (response?.props?.auth?.token) {
+                    setAuthToken(response.props.auth.token);
+                }
+            },
+        });
     };
 
     return (
         <GuestLayout>
-            <Head title="Log in" />
+            <Head title="Log in | Dyola" />
 
-            {status && (
-                <div className="mb-4 font-medium text-sm text-green-600">
-                    {status}
-                </div>
-            )}
+            <div className="text-center mb-10">
+                <h2 className="text-2xl font-light tracking-[0.5em] text-white uppercase italic text-center">
+                    Login
+                </h2>
+                <div className="h-[1px] w-12 bg-yellow-600 mx-auto mt-3"></div>
+            </div>
 
-            <form onSubmit={submit}>
+            <form onSubmit={submit} className="space-y-8 text-left">
+                {/* EMAIL */}
                 <div>
-                    <InputLabel htmlFor="email" value="Email" />
+                    <label className="text-gray-500 tracking-[0.2em] uppercase text-[10px] block mb-2 font-bold px-1">
+                        Email Address
+                    </label>
 
-                    <TextInput
-                        id="email"
+                    <input
                         type="email"
-                        name="email"
                         value={data.email}
-                        className="mt-1 block w-full"
-                        autoComplete="username"
-                        isFocused={true}
+                        placeholder="EMAIL@DYOLA.COM"
+                        className="w-full bg-transparent border-0 border-b border-white/20 text-white focus:ring-0 focus:border-yellow-600 px-1 py-3 transition-all placeholder:text-gray-800"
                         onChange={(e) => setData("email", e.target.value)}
                     />
 
-                    <InputError message={errors.email} className="mt-2" />
+                    {errors.email && (
+                        <p className="text-red-500 text-[10px] mt-1 italic tracking-widest">
+                            {errors.email}
+                        </p>
+                    )}
                 </div>
 
-                <div className="mt-4">
-                    <InputLabel htmlFor="password" value="Password" />
+                {/* PASSWORD */}
+                <div>
+                    <label className="text-gray-500 tracking-[0.2em] uppercase text-[10px] block mb-2 font-bold px-1">
+                        Access Key
+                    </label>
 
-                    <TextInput
-                        id="password"
+                    <input
                         type="password"
-                        name="password"
                         value={data.password}
-                        className="mt-1 block w-full"
-                        autoComplete="current-password"
+                        placeholder="••••••••"
+                        className="w-full bg-transparent border-0 border-b border-white/20 text-white focus:ring-0 focus:border-yellow-600 px-1 py-3 transition-all placeholder:text-gray-800"
                         onChange={(e) => setData("password", e.target.value)}
                     />
 
-                    <InputError message={errors.password} className="mt-2" />
+                    {errors.password && (
+                        <p className="text-red-500 text-[10px] mt-1 italic tracking-widest">
+                            {errors.password}
+                        </p>
+                    )}
                 </div>
 
-                <div className="block mt-4">
-                    <label className="flex items-center">
-                        <Checkbox
-                            name="remember"
-                            checked={data.remember}
-                            onChange={(e) =>
-                                setData("remember", e.target.checked)
-                            }
-                        />
-                        <span className="ms-2 text-sm text-gray-600">
-                            Remember me
-                        </span>
-                    </label>
-                </div>
+                {/* LOGIN BUTTON */}
+                <button
+                    className="w-full py-4 bg-yellow-600 text-black hover:bg-white transition-all duration-700 font-bold tracking-[0.5em] uppercase text-[11px] mt-6"
+                    disabled={processing}
+                >
+                    {processing ? "Verifying..." : "Sign In"}
+                </button>
+            </form>
 
-                <div className="flex items-center justify-end mt-4">
+            {/* EXTRA LINKS */}
+            <div className="mt-8 text-center text-[10px] tracking-[0.2em] uppercase text-white/40">
+                <div className="flex justify-center gap-6">
+                    {/* REGISTER */}
+                    <Link
+                        href={route("register")}
+                        className="hover:text-yellow-500 transition"
+                    >
+                        Create Account
+                    </Link>
+
+                    {/* FORGOT PASSWORD */}
                     {canResetPassword && (
                         <Link
                             href={route("password.request")}
-                            className="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                            className="hover:text-yellow-500 transition"
                         >
-                            Forgot your password?
+                            Forgot Password
                         </Link>
                     )}
-
-                    <PrimaryButton className="ms-4" disabled={processing}>
-                        Log in
-                    </PrimaryButton>
                 </div>
-            </form>
+            </div>
         </GuestLayout>
     );
 }

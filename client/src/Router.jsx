@@ -2,7 +2,7 @@ import { RouterProvider, createBrowserRouter } from "react-router-dom";
 import loadable from "@loadable/component";
 import ProtectedRoute from "components/Containers/ProtectedRoute";
 
-const Home = loadable(() => import("pages/Home"));
+const Home = loadable(() => import("pages/user/Home"));
 const Shop = loadable(() => import("pages/Shop"));
 const ShopDetail = loadable(() => import("pages/ShopDetail"));
 const Checkout = loadable(() => import("pages/Checkout"));

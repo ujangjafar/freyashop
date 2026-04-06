@@ -1,8 +1,10 @@
-import GuestLayout from "@/Layouts/GuestLayout";
-import InputError from "@/Components/Archived/InputError";
-import PrimaryButton from "@/Components/Archived/PrimaryButton";
-import TextInput from "@/Components/Archived/TextInput";
 import { Head, useForm } from "@inertiajs/react";
+// Jalur manual: keluar 2 folder (Pages/Auth) langsung ke Layouts
+import GuestLayout from "@/Layouts/GuestLayout";
+// Jalur manual ke Components
+import InputError from "../../Components/Archived/InputError";
+import PrimaryButton from "../../Components/Archived/PrimaryButton";
+import TextInput from "../../Components/Archived/TextInput";
 
 export default function ForgotPassword({ status }) {
     const { data, setData, post, processing, errors } = useForm({

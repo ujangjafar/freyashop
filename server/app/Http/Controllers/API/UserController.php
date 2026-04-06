@@ -38,11 +38,14 @@ class UserController extends Controller
                 'password' => $password
             ]);
 
-            $user->detail()->update([
-                'billing_name' => $request->billing_name,
-                'billing_phone' => $request->billing_phone,
-                'billing_email' => $request->billing_email,
-            ]);
+            $user->detail()->updateOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'billing_name' => $request->billing_name,
+                    'billing_phone' => $request->billing_phone,
+                    'billing_email' => $request->billing_email,
+                ]
+            );
 
             // refresh data
             // $user = User::with('detail')->where('id', auth()->user()->id)->first();

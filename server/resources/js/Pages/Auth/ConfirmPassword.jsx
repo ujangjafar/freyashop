@@ -1,10 +1,12 @@
 import { useEffect } from "react";
-import GuestLayout from "@/Layouts/GuestLayout";
-import InputError from "@/Components/Archived/InputError";
-import InputLabel from "@/Components/Archived/InputLabel";
-import PrimaryButton from "@/Components/Archived/PrimaryButton";
-import TextInput from "@/Components/Archived/TextInput";
 import { Head, useForm } from "@inertiajs/react";
+// Jalur Manual - Keluar 2 folder ke arah Layouts
+import AuthenticatedLayout from "../../Layouts/AuthenticatedLayout";J
+// Jalur Manual - Keluar 2 folder ke arah Components
+import InputError from "../../Components/Archived/InputError";
+import InputLabel from "../../Components/Archived/InputLabel";
+import PrimaryButton from "../../Components/Archived/PrimaryButton";
+import TextInput from "../../Components/Archived/TextInput";
 
 export default function ConfirmPassword() {
     const { data, setData, post, processing, errors, reset } = useForm({

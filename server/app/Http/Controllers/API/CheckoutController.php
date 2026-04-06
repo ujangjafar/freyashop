@@ -29,6 +29,7 @@ class CheckoutController extends Controller
         try {
             $validator = Validator::make($request->all(), [
                 'user_address_id' => 'required|exists:user_shipping_addresses,id',
+                'payment_method' => 'required|in:online,manual',
                 'shipping_method' => 'required|array',
                 'shipping_method.name' => 'required|string',
                 'shipping_method.code' => 'required|string',
@@ -39,7 +40,7 @@ class CheckoutController extends Controller
 
             $user = User::with('detail')->find(auth()->user()->id);
 
-            if (!$user->detail->billing_name || !$user->detail->billing_email || ! $user->detail->billing_phone) {
+            if (!$user->detail || !$user->detail->billing_name || !$user->detail->billing_email || ! $user->detail->billing_phone) {
                 return $this->sendError('Please complete your billing information first', [], 400);
             }
 
@@ -47,10 +48,17 @@ class CheckoutController extends Controller
                 return $this->sendError('Validation Error.', $validator->errors(), 422);
             }
 
-            $cart = Cart::with('product')->where('user_id', auth()->user()->id)->get();
+            $cart = Cart::with(['product', 'product.media'])->where('user_id', auth()->id())->get();
 
             if (count($cart) == 0) {
                 return $this->sendError('Cart is empty', [], 400);
+            }
+
+            // Validate stock availability for all cart items
+            foreach ($cart as $c) {
+                if ($c->product->stock < $c->quantity) {
+                    return $this->sendError('Product "' . $c->product->title . '" has insufficient stock', [], 409);
+                }
             }
 
             $weight = 0;
@@ -63,18 +71,24 @@ class CheckoutController extends Controller
             $tax = $subtotal * 0.11;
 
             $userAddress = UserShippingAddress::find($request->user_address_id);
-
-            $shippingMethodData = $this->rajaongkirService->calculateCost($userAddress->shipping_city_id, $weight);
             $selectedShippingMethod = $request->shipping_method;
 
-            foreach ($shippingMethodData as $shippingMethod) {
-                if ($shippingMethod['service_name'] != $selectedShippingMethod['name']) {
-                    continue;
-                }
-                foreach ($shippingMethod['services'] as $service) {
-                    if ($service['name'] == $selectedShippingMethod['service_name']) {
-                        $selectedShippingMethod['cost'] = $service['cost'];
+            // Only recalculate Rajaongkir cost to prevent tampering IF it's an API-provided address
+            if ($userAddress->shipping_city_id) {
+                try {
+                    $shippingMethodData = $this->rajaongkirService->calculateCost($userAddress->shipping_city_id, $weight);
+                    foreach ($shippingMethodData as $shippingMethod) {
+                        if ($shippingMethod['service_name'] != $selectedShippingMethod['name']) {
+                            continue;
+                        }
+                        foreach ($shippingMethod['services'] as $service) {
+                            if ($service['name'] == $selectedShippingMethod['service_name']) {
+                                $selectedShippingMethod['cost'] = $service['cost'][0]['value'] ?? $service['cost'];
+                            }
+                        }
                     }
+                } catch (\Exception $e) {
+                    // Ignore rajaongkir error, fallback to frontend cost
                 }
             }
 
@@ -90,9 +104,11 @@ class CheckoutController extends Controller
             $shipping_cost = $selectedShippingMethod['cost'];
             $grand_total = $subtotal + $shipping_cost + $tax;
 
+            // Create order with payment_method
             $order = Order::create([
                 'user_id' => auth()->user()->id,
                 'status' => '1',
+                'payment_method' => $request->payment_method,
                 'shipping_detail' => $selectedShippingMethod,
                 'shipping_address_detail' => $userAddress,
                 'subtotal' => $subtotal,
@@ -116,23 +132,25 @@ class CheckoutController extends Controller
                 ];
             })->toArray());
 
-            $paymentUrl = $this->midtransService->createTransaction($order);
+            // Reduce stock immediately after creating order items
+            $order->reduceStock();
 
-            $order->invoice()->create([
-                'expired_at' => time() + 3600 * 3,
-                'status' => '1',
-                'payment_url' => $paymentUrl,
-                'amount' => $order->grand_total
-            ]);
+                // create standard manual invoice for all orders
+                $order->invoice()->create([
+                    'expired_at' => null, // No expiration for manual payment
+                    'status' => '5', // MANUAL_PENDING
+                    'payment_url' => null,
+                    'amount' => $order->grand_total
+                ]);
 
             $order = Order::with(['orderItems', 'invoice'])->find($order->id);
 
+            // Delete cart items only after successful order creation
             Cart::where('user_id', $user->id)->delete();
 
             return $this->sendResponse($order, 'Order has been created successfully');
         } catch (\Throwable $th) {
-            dd($th->getMessage());
-            return $this->sendError('Internal Server Error', [], 500);
+            return $this->sendError('Internal Server Error: ' . $th->getMessage(), [], 500);
         }
     }
 }

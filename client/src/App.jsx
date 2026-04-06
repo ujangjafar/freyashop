@@ -1,9 +1,8 @@
-import Router from "./Router";
 import { useEffect } from "react";
-import { getMe } from "services/auth.services";
-import useAuthStore from "hooks/stores/useAuthStore";
-import useCartStore from "hooks/stores/useCartStore";
-import { getCart } from "services/cart.services";
+import { getMe } from "./services/auth.services";
+import useAuthStore from "./hooks/stores/useAuthStore";
+import useCartStore from "./hooks/stores/useCartStore";
+import { getCart } from "./services/cart.services";
 
 function App() {
   const { setAuthLoading, setAuthUser, setAuthToken, INERTIA_SHOP_TOKEN } =

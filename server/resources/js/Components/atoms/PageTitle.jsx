@@ -8,48 +8,65 @@ export default function PageTitle({
     links = [],
 }) {
     return (
-        <div className="flex justify-between items-center">
+        <div className="flex justify-between items-center mb-8">
             <div>
-                <h1 className="font-bold text-2xl">{title}</h1>
-                <div className="breadcrumbs text-sm">
-                    <ul>
-                        <li>
-                            <Link href={route("dashboard.index")}>
-                                Dashboard
-                            </Link>
-                        </li>
-                        {links.map((link, index) => {
-                            if (link.active) {
-                                return <li key={index}>{link.title}</li>;
-                            }
+                {/* TITLE */}
+                <h1 className="text-2xl font-semibold text-neutral-900 tracking-tight">
+                    {title}
+                </h1>
+
+                {/* BREADCRUMB */}
+                <div className="flex items-center gap-2 text-sm text-neutral-500 mt-1">
+                    <Link
+                        href={route("dashboard.index")}
+                        className="hover:text-yellow-600 transition-colors"
+                    >
+                        Dashboard
+                    </Link>
+
+                    {links.map((link, index) => {
+                        if (link.active) {
                             return (
-                                <li key={index}>
-                                    <Link href={link.url}>{link.title}</Link>
-                                </li>
+                                <span
+                                    key={index}
+                                    className="text-neutral-900 font-medium"
+                                >
+                                    / {link.title}
+                                </span>
                             );
-                        })}
-                    </ul>
+                        }
+
+                        return (
+                            <Link
+                                key={index}
+                                href={link.url}
+                                className="hover:text-yellow-600 transition-colors"
+                            >
+                                / {link.title}
+                            </Link>
+                        );
+                    })}
                 </div>
             </div>
+
+            {/* BUTTON LINK */}
             {btnLink && btnLink !== "#" && btnTitle && (
-                <div>
-                    <Link
-                        className="btn btn-primary btn-sm btn-outline"
-                        href={btnLink}
-                    >
-                        {btnTitle}
-                    </Link>
-                </div>
+                <Link
+                    href={btnLink}
+                    className="px-4 py-2 text-xs font-semibold tracking-wide border border-yellow-600 text-yellow-600 rounded-lg hover:bg-yellow-600 hover:text-white transition-all duration-200"
+                >
+                    {btnTitle}
+                </Link>
             )}
+
+            {/* BUTTON ACTION */}
             {btnLink === "#" && btnTitle && btnHandler && (
-                <div>
-                    <button
-                        onClick={btnHandler}
-                        className="btn btn-primary btn-sm btn-outline"
-                    >
-                        {btnTitle}
-                    </button>
-                </div>
+                <button
+                    onClick={btnHandler}
+                    className="px-4 py-2 text-xs font-semibold tracking-wide border border-yellow-600 text-yellow-600 rounded-lg hover:bg-yellow-600 hover:text-white transition-all duration-200"
+                >
+                    {btnTitle}
+                </button>
             )}
         </div>
     );

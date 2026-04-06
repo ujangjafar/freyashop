@@ -10,6 +10,7 @@ import {
 } from "@/constants";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import { formatThousand, parseDateFromUnix, withCurrency } from "@/utils";
+import { getProductImageUrl } from "@/utils/imageHelper";
 import { router, useForm } from "@inertiajs/react";
 import axios from "axios";
 import React from "react";
@@ -17,10 +18,20 @@ import { BsTruck } from "react-icons/bs";
 import { HiOutlinePrinter, HiPrinter } from "react-icons/hi2";
 import { toast } from "sonner";
 
+// Bank information configuration
+// TODO: Move this to environment configuration or database
+const BANK_INFO = {
+    bank_name: import.meta.env.VITE_BANK_NAME || "BCA",
+    account_number: import.meta.env.VITE_BANK_ACCOUNT || "1234567890",
+    account_holder: import.meta.env.VITE_BANK_HOLDER || "PT Freya Shop",
+    branch: import.meta.env.VITE_BANK_BRANCH || "Jakarta Pusat",
+};
+
 export default function Edit({ order }) {
     const { data, setData, processing, put, errors } = useForm({
         status: order?.status,
         resi_code: order?.resi_code,
+        payment_verified: order?.payment_verified_at ? true : false,
     });
 
     const handleSubmit = (e) => {
@@ -31,17 +42,26 @@ export default function Edit({ order }) {
 
     const checkExpiration = async () => {
         const response = await axios.post(
-            "/dashboard/orders/expiration/" + order?.invoice?.id
+            "/dashboard/orders/expiration/" + order?.invoice?.id,
         );
         if (response.data.success) {
             window.open(
                 order?.invoice?.payment_url,
                 "_blank",
-                "noopener,noreferrer"
+                "noopener,noreferrer",
             );
         } else {
             toast.error("Payment link is expired");
             router.reload();
+        }
+    };
+
+    const downloadInvoicePDF = () => {
+        try {
+            window.location.href = `/orders/${order?.order_code}/invoice`;
+            toast.success("Invoice PDF downloaded");
+        } catch (error) {
+            toast.error("Failed to download invoice");
         }
     };
 
@@ -76,9 +96,12 @@ export default function Edit({ order }) {
                                 Payment Link
                             </button>
                         )}
-                        {/* <button className="btn btn-outline btn-sm">
-                            <HiOutlinePrinter /> Print Shipping Label
-                        </button> */}
+                        <button
+                            onClick={downloadInvoicePDF}
+                            className="btn btn-outline btn-sm flex items-center gap-2"
+                        >
+                            <HiPrinter size={16} /> Print Invoice
+                        </button>
                     </div>
                 }
             >
@@ -96,22 +119,110 @@ export default function Edit({ order }) {
                             <DataLabel
                                 label="Paid At"
                                 value={parseDateFromUnix(
-                                    order?.invoice?.paid_at
+                                    order?.invoice?.paid_at,
                                 )}
                             />
                         )}
 
                         <DataLabel
                             label="Status"
-                            value={STATUS_MAPPER[order?.status].label}
+                            value={
+                                STATUS_MAPPER[order?.status]?.label || "Unknown"
+                            }
                         />
+
+                        <DataLabel
+                            label="Payment Method"
+                            value={
+                                order?.payment_method === "online"
+                                    ? "💳 Online Payment (Midtrans)"
+                                    : "🏦 Manual Bank Transfer"
+                            }
+                        />
+
                         <DataLabel
                             label="Payment Status"
                             value={
                                 PAYMENT_STATUS_MAPPER[order?.invoice?.status]
-                                    .label
+                                    ?.label || "Unknown"
                             }
                         />
+
+                        {order?.resi_code && (
+                            <DataLabel
+                                label="No Resi"
+                                value={order?.resi_code}
+                            />
+                        )}
+
+                        {/* Payment Information Section */}
+                        {order?.payment_method === "manual" && (
+                            <div className="alert alert-info p-3 rounded-lg my-2">
+                                <div className="text-sm space-y-2">
+                                    <p className="font-semibold text-blue-900">
+                                        📋 Informasi Pembayaran Manual
+                                    </p>
+                                    <p>
+                                        <span className="font-medium">
+                                            Bank:
+                                        </span>{" "}
+                                        {BANK_INFO.bank_name}
+                                    </p>
+                                    <p>
+                                        <span className="font-medium">
+                                            No. Rekening:
+                                        </span>{" "}
+                                        <span className="font-bold text-lg">
+                                            {BANK_INFO.account_number}
+                                        </span>
+                                    </p>
+                                    <p>
+                                        <span className="font-medium">
+                                            Nama Penerima:
+                                        </span>{" "}
+                                        {BANK_INFO.account_holder}
+                                    </p>
+                                    <p>
+                                        <span className="font-medium">
+                                            Cabang:
+                                        </span>{" "}
+                                        {BANK_INFO.branch}
+                                    </p>
+                                    <p className="text-xs text-blue-800 pt-2">
+                                        <strong>*</strong> Pembelian akan
+                                        diproses setelah verifikasi pembayaran
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Payment Verification Checkbox */}
+                        {order?.payment_method === "manual" &&
+                            order?.invoice?.status !== "2" && (
+                                <div className="form-control mt-3 p-3 bg-yellow-50 rounded-lg border border-yellow-200">
+                                    <label className="cursor-pointer label">
+                                        <input
+                                            type="checkbox"
+                                            className="checkbox checkbox-success"
+                                            checked={data?.payment_verified}
+                                            onChange={(e) =>
+                                                setData(
+                                                    "payment_verified",
+                                                    e.target.checked,
+                                                )
+                                            }
+                                        />
+                                        <span className="label-text ml-2 font-medium text-yellow-900">
+                                            ✓ Verifikasi Pembayaran Diterima
+                                        </span>
+                                    </label>
+                                    <p className="text-xs text-yellow-800 mt-2">
+                                        Centang box ini setelah memverifikasi
+                                        bukti transfer dari pelanggan
+                                    </p>
+                                </div>
+                            )}
+
                         <FormSelect
                             label="Edit Status"
                             value={data?.status}
@@ -120,12 +231,13 @@ export default function Edit({ order }) {
                             options={STATUS_OPTIONS}
                         />
                         <FormInput
-                            label="No Resi"
+                            label="No Resi (Nomor Resi Pengiriman)"
                             value={data?.resi_code}
                             onChange={(e) =>
                                 setData("resi_code", e.target.value)
                             }
                             error={errors?.resi_code}
+                            placeholder="Masukkan nomor resi dari kurir"
                             disabled={data?.status != "4"}
                         />
                         <div>
@@ -142,78 +254,87 @@ export default function Edit({ order }) {
                         <div>
                             <p className="mb-3">Billing Information</p>
                             <table className="text-sm">
-                                <tr>
-                                    <td className="p-1">Name</td>
-                                    <td className="font-bold p-1">
-                                        {order?.user?.detail?.billing_name}
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td className="p-1">Email</td>
-                                    <td className="font-bold p-1">
-                                        {order?.user?.detail?.billing_email}
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td className="p-1">Phone</td>
-                                    <td className="font-bold p-1">
-                                        {order?.user?.detail?.billing_phone}
-                                    </td>
-                                </tr>
+                                <tbody>
+                                    <tr>
+                                        <td className="p-1">Name</td>
+                                        <td className="font-bold p-1">
+                                            {order?.user?.detail?.billing_name}
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td className="p-1">Email</td>
+                                        <td className="font-bold p-1">
+                                            {order?.user?.detail?.billing_email}
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td className="p-1">Phone</td>
+                                        <td className="font-bold p-1">
+                                            {order?.user?.detail?.billing_phone}
+                                        </td>
+                                    </tr>
+                                </tbody>
                             </table>
                         </div>
                         <div>
                             <p className="mb-3">Shipping Information</p>
                             <table className="text-sm">
-                                <tr>
-                                    <td className="p-1">Name</td>
-                                    <td className="font-bold p-1">
-                                        {
-                                            order?.shipping_address_detail
-                                                ?.shipping_name
-                                        }
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td className="p-1 align-top">Address</td>
-                                    <td className="font-bold p-1">
-                                        <span>
+                                <tbody>
+                                    <tr>
+                                        <td className="p-1">Name</td>
+                                        <td className="font-bold p-1">
                                             {
                                                 order?.shipping_address_detail
-                                                    ?.shipping_address
+                                                    ?.shipping_name
                                             }
-                                        </span>
-                                        <span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td className="p-1 align-top">
+                                            Address
+                                        </td>
+                                        <td className="font-bold p-1">
+                                            <span>
+                                                {
+                                                    order
+                                                        ?.shipping_address_detail
+                                                        ?.shipping_address
+                                                }
+                                            </span>
+                                            <span>
+                                                {
+                                                    order
+                                                        ?.shipping_address_detail
+                                                        ?.shipping_city_name
+                                                }{" "}
+                                                -{" "}
+                                                {
+                                                    order
+                                                        ?.shipping_address_detail
+                                                        ?.shipping_province_name
+                                                }
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td className="p-1">Email</td>
+                                        <td className="font-bold p-1">
                                             {
                                                 order?.shipping_address_detail
-                                                    ?.shipping_city_name
-                                            }{" "}
-                                            -{" "}
-                                            {
-                                                order?.shipping_address_detail
-                                                    ?.shipping_province_name
+                                                    ?.shipping_email
                                             }
-                                        </span>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td className="p-1">Email</td>
-                                    <td className="font-bold p-1">
-                                        {
-                                            order?.shipping_address_detail
-                                                ?.shipping_email
-                                        }
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td className="p-1">Phone</td>
-                                    <td className="font-bold p-1">
-                                        {
-                                            order?.shipping_address_detail
-                                                ?.shipping_phone
-                                        }
-                                    </td>
-                                </tr>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td className="p-1">Phone</td>
+                                        <td className="font-bold p-1">
+                                            {
+                                                order?.shipping_address_detail
+                                                    ?.shipping_phone
+                                            }
+                                        </td>
+                                    </tr>
+                                </tbody>
                             </table>
                         </div>
                     </div>
@@ -231,20 +352,26 @@ export default function Edit({ order }) {
                         </tr>
                     </thead>
                     <tbody>
-                        {order?.order_items?.map((orderItem) => {
+                        {order?.order_items?.map((orderItem, index) => {
                             return (
-                                <tr>
-                                    <td>1</td>
+                                <tr key={orderItem?.id || index}>
+                                    <td>{index + 1}</td>
                                     <td>
                                         <div className="flex items-center gap-2">
                                             <img
-                                                src={
-                                                    orderItem?.product_thumbnail
-                                                }
+                                                src={getProductImageUrl({
+                                                    ...orderItem?.product,
+                                                    product_thumbnail:
+                                                        orderItem?.product_thumbnail,
+                                                })}
                                                 alt="product"
-                                                className="w-16 h-16"
+                                                className="w-16 h-16 object-cover rounded shadow-sm"
+                                                onError={(e) => {
+                                                    e.target.src =
+                                                        "/placeholder-product.jpg";
+                                                }}
                                             />
-                                            <span>
+                                            <span className="font-medium text-neutral-900">
                                                 {orderItem?.product_title}
                                             </span>
                                         </div>
@@ -252,14 +379,14 @@ export default function Edit({ order }) {
                                     <td>
                                         {withCurrency(
                                             formatThousand(
-                                                orderItem?.product_price
-                                            )
+                                                orderItem?.product_price,
+                                            ),
                                         )}
                                     </td>
                                     <td>{orderItem?.qty}x</td>
                                     <td>
                                         {withCurrency(
-                                            formatThousand(orderItem?.subtotal)
+                                            formatThousand(orderItem?.subtotal),
                                         )}
                                     </td>
                                 </tr>
@@ -286,7 +413,7 @@ export default function Edit({ order }) {
                             </td>
                             <td>
                                 {withCurrency(
-                                    formatThousand(order?.shipping_cost)
+                                    formatThousand(order?.shipping_cost),
                                 )}
                             </td>
                         </tr>
@@ -305,7 +432,7 @@ export default function Edit({ order }) {
                             </td>
                             <td className="text-xl font-bold">
                                 {withCurrency(
-                                    formatThousand(order?.grand_total)
+                                    formatThousand(order?.grand_total),
                                 )}
                             </td>
                         </tr>

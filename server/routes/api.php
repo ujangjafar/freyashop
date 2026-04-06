@@ -40,7 +40,7 @@ Route::get('/products/{slug}', [ProductController::class, 'show']);
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/categories/{slug}', [CategoryController::class, 'show']);
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware('auth:sanctum,web')->group(function () {
     Route::apiResource('cart', CartController::class);
     Route::apiResource('checkout', CheckoutController::class);
 
@@ -53,6 +53,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/orders', [OrderController::class, 'index']);
     Route::get('/orders/{order_code}', [OrderController::class, 'show']);
+    Route::post('/orders/{order_code}/payment-proof', [OrderController::class, 'uploadPaymentProof']);
 });
 
 Route::post('/webhook/midtrans', [WebhookController::class, 'midtrans']);

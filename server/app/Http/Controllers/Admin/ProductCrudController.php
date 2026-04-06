@@ -7,7 +7,8 @@ use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-
+use Illuminate\Support\Facades\Storage;
+use Barryvdh\DomPDF\Facade\Pdf;
 class ProductCrudController extends Controller
 {
     /**
@@ -39,19 +40,35 @@ class ProductCrudController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
-    {
-        $request->validate([
-            'title' => 'required|max:100',
-            'slug' => 'required|max:100'
-        ]);
+public function store(Request $request)
+{
+    $request->validate([
+        'title' => 'required|max:100',
+        'slug' => 'required|max:100',
+        'product_images.*' => 'image|mimes:jpg,jpeg,png,webp|max:2048'
+    ]);
 
-        $product = Product::create($request->only('title', 'slug'));
+    $images = [];
 
-        session()->flash('success', 'Product created successfully');
+    if ($request->hasFile('product_images')) {
+        foreach ($request->file('product_images') as $image) {
 
-        return redirect()->route('dashboard.products.edit', $product->id);
+            $path = $image->store('uploads/products', 'public');
+
+            $images[] = asset('storage/' . $path);
+        }
     }
+
+    $product = Product::create([
+        'title' => $request->title,
+        'slug' => $request->slug,
+        'product_images' => $images
+    ]);
+
+    session()->flash('success', 'Product created successfully');
+
+    return redirect()->route('dashboard.products.edit', $product->id);
+}
 
     /**
      * Display the specified resource.

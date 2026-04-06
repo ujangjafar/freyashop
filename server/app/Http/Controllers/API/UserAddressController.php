@@ -40,8 +40,8 @@ class UserAddressController extends Controller
                 'shipping_phone' => 'numeric|digits_between:10,15',
                 'shipping_email' => 'max:100|email',
                 'shipping_address' => 'max:255',
-                'shipping_province_id' => 'required|exists:provinces,id',
-                'shipping_city_id' => 'required|exists:cities,id',
+                'shipping_province_id' => 'nullable|exists:provinces,id',
+                'shipping_city_id' => 'nullable|exists:cities,id',
                 'shipping_subdistrict_name' => 'max:255',
             ]);
 
@@ -56,17 +56,27 @@ class UserAddressController extends Controller
             }
 
             $data = $request->all();
-            $province = Province::find($data['shipping_province_id']);
-            $city = City::find($data['shipping_city_id']);
 
-            $data['shipping_province_name'] = $province->province;
-            $data['shipping_city_name'] = $city->type . ' ' . $city->city_name;
+            // Only look up IDs if they are provided
+            if (!empty($data['shipping_province_id'])) {
+                $province = Province::find($data['shipping_province_id']);
+                if ($province) {
+                    $data['shipping_province_name'] = $province->province;
+                }
+            }
+
+            if (!empty($data['shipping_city_id'])) {
+                $city = City::find($data['shipping_city_id']);
+                if ($city) {
+                    $data['shipping_city_name'] = $city->type . ' ' . $city->city_name;
+                }
+            }
 
             $user->addresses()->create($data);
 
             return $this->sendResponse($user, 'Address added successfully');
         } catch (\Throwable $th) {
-            return $this->sendError('Internal Server Error', [], 500);
+            return $this->sendError('Internal Server Error: ' . $th->getMessage(), [], 500);
         }
     }
 
@@ -102,8 +112,8 @@ class UserAddressController extends Controller
                 'shipping_phone' => 'numeric|digits_between:10,15',
                 'shipping_email' => 'max:100|email',
                 'shipping_address' => 'max:255',
-                'shipping_province_id' => 'required|exists:provinces,id',
-                'shipping_city_id' => 'required|exists:cities,id',
+                'shipping_province_id' => 'nullable|exists:provinces,id',
+                'shipping_city_id' => 'nullable|exists:cities,id',
                 'shipping_subdistrict_name' => 'max:255',
             ]);
 

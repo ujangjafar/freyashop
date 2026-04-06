@@ -3,9 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Role;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -14,15 +13,24 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-        $superAdmin = Role::create(['name' => 'super_admin', 'display_name' => "Super Admin"]);
+        // 1. Membuat Akun Admin Luxury
+        User::updateOrCreate(
+            ['email' => 'admin@dyola.com'], // Ganti dengan email admin pilihanmu
+            [
+                'name' => 'Super Admin Dyola',
+                'password' => Hash::make('password123'),
+                'role' => 'admin', // Role admin agar masuk ke Dashboard Hitam
+            ]
+        );
 
-        $user = User::create([
-            'name' => 'Super Admin',
-            'email' => 'super_admin@inertiashop.dev',
-            'password' => bcrypt('12345678'),
-        ]);
-
-        $user->assignRole($superAdmin);
+        // 2. Membuat Akun User Biasa (Client Area)
+        User::updateOrCreate(
+            ['email' => 'user@gmail.com'], // Ganti dengan email user pilihanmu
+            [
+                'name' => 'Client Executive',
+                'password' => Hash::make('password123'),
+                'role' => 'user', // Role user agar masuk ke halaman Home/Katalog
+            ]
+        );
     }
 }
